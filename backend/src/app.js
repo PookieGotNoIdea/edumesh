@@ -9,6 +9,10 @@ import { env } from "./config/env.js";
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
+import subjectsRoutes from "./modules/subjects/subjects.routes.js";
+import topicsRoutes from "./modules/topics/topics.routes.js";
+
+
 
 const app = express();
 
@@ -28,6 +32,8 @@ app.use(morgan("dev"));
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", usersRoutes);
+app.use("/api/subjects", subjectsRoutes);
+app.use("/api", topicsRoutes);
 
 // 404 handler — must come AFTER all routes
 app.use((req, res) => {
@@ -38,15 +44,39 @@ app.use((req, res) => {
 });
 
 // Global error handler — must remain LAST
+
 app.use((error, req, res, next) => {
   console.error(error);
 
-  res.status(error.statusCode || 500).json({
+  // Duplicate unique field
+  if (error.code === "P2002") {
+    return res.status(409).json({
+      success: false,
+      message: "A record with this value already exists",
+    });
+  }
+
+  // Record not found
+  if (error.code === "P2025") {
+    return res.status(404).json({
+      success: false,
+      message: "Record not found",
+    });
+  }
+
+  // Foreign key constraint
+  if (error.code === "P2003") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid related record",
+    });
+  }
+
+  return res.status(error.statusCode || 500).json({
     success: false,
     message: error.statusCode
       ? error.message
       : "Internal server error",
   });
 });
-
 export default app;
