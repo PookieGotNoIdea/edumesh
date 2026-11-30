@@ -13,6 +13,7 @@ import subjectsRoutes from "./modules/subjects/subjects.routes.js";
 import topicsRoutes from "./modules/topics/topics.routes.js";
 import resourcesRoutes from "./modules/resources/resources.routes.js";
 import reviewsRoutes from "./modules/reviews/reviews.routes.js";
+import progressRoutes from "./modules/progress/progress.routes.js";
 
 
 const app = express();
@@ -37,6 +38,7 @@ app.use("/api/subjects", subjectsRoutes);
 app.use("/api", topicsRoutes);
 app.use("/api/resources", resourcesRoutes);
 app.use("/api/reviews", reviewsRoutes);
+app.use("/api/progress", progressRoutes);
 
 
 

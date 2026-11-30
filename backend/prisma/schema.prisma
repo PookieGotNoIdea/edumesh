@@ -40,6 +40,13 @@ enum ReviewStatus {
   @@map("review_status")
 }
 
+enum TopicProgressStatus {
+  IN_PROGRESS
+  COMPLETED
+
+  @@map("topic_progress_status")
+}
+
 model User {
   id                 String     @id @default(cuid())
   name               String     @db.VarChar(100)
@@ -52,6 +59,8 @@ model User {
   reviewedResources  Resource[] @relation("ResourceReviewer")
   reviews            Review[]   @relation("ReviewAuthor")
   moderatedReviews   Review[]   @relation("ReviewModerator")
+
+  topicProgress TopicProgress[]
 
   @@map("users")
 }
@@ -83,6 +92,7 @@ model Topic {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   resources Resource[]
+  progress  TopicProgress[]
 
   // Relationship with Subject
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
@@ -150,4 +160,23 @@ model Review {
   @@index([resourceId, status, createdAt])
   @@index([userId])
   @@map("reviews")
+}
+
+model TopicProgress {
+  id     String              @id @default(cuid())
+  status TopicProgressStatus @default(IN_PROGRESS)
+
+  userId  String @map("user_id")
+  topicId String @map("topic_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, status])
+  @@index([topicId])
+  @@map("topic_progress")
 }
