@@ -32,6 +32,14 @@ enum ResourceStatus {
   @@map("resource_status")
 }
 
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("review_status")
+}
+
 model User {
   id                 String     @id @default(cuid())
   name               String     @db.VarChar(100)
@@ -42,6 +50,8 @@ model User {
   updatedAt          DateTime   @updatedAt @map("updated_at")
   submittedResources Resource[] @relation("ResourceSubmitter")
   reviewedResources  Resource[] @relation("ResourceReviewer")
+  reviews            Review[]   @relation("ReviewAuthor")
+  moderatedReviews   Review[]   @relation("ReviewModerator")
 
   @@map("users")
 }
@@ -108,8 +118,36 @@ model Resource {
   subject     Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   topic       Topic   @relation(fields: [subjectId, topicId], references: [subjectId, id], onDelete: Cascade)
 
+  reviews Review[]
+
   @@index([status, createdAt])
   @@index([subjectId, topicId])
   @@index([submittedById])
   @@map("resources")
+}
+
+model Review {
+  id      String       @id @default(cuid())
+  rating  Int
+  comment String?      @db.Text
+  status  ReviewStatus @default(PENDING)
+
+  userId     String @map("user_id")
+  resourceId String @map("resource_id")
+
+  moderatedById  String?   @map("moderated_by_id")
+  moderationNote String?   @map("moderation_note") @db.Text
+  moderatedAt    DateTime? @map("moderated_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user        User     @relation("ReviewAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  resource    Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  moderatedBy User?    @relation("ReviewModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, resourceId])
+  @@index([resourceId, status, createdAt])
+  @@index([userId])
+  @@map("reviews")
 }
