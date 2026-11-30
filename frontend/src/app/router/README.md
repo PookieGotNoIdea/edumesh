@@ -208,3 +208,40 @@ This folder defines the planned routing architecture of EduMesh.
 The route list and access categories are initial design decisions and may be refined as backend permissions and module contracts are finalized.
 
 Creating these routes does not mean the corresponding pages or backend APIs have already been implemented.
+
+# Application Router
+
+## 1. Overview
+
+The router manages navigation between different pages of the EduMesh frontend.
+
+EduMesh uses React Router for client-side navigation.
+
+## 2. Files
+
+| File | Responsibility |
+|---|---|
+| `AppRouter.jsx` | Configures BrowserRouter and connects application routes |
+| `routes.jsx` | Defines application URL paths and their corresponding components |
+
+## 3. Current Routes
+
+| Path | Page |
+|---|---|
+| `/` | Home |
+| `/login` | Login |
+| `/signup` | Signup |
+
+## 4. Routing Responsibilities
+
+- Map URL paths to React components.
+- Support client-side navigation.
+- Organize application route definitions.
+- Support future protected and role-based routes.
+
+## 5. Future Enhancements
+
+- Authentication-protected routes.
+- Student and moderator route authorization.
+- Not-found page.
+- Shared application layouts.
