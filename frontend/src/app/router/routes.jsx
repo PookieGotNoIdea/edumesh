@@ -11,6 +11,7 @@ import SubjectPage from "../../features/subjects/SubjectPage.jsx";
 import TopicPage from "../../features/topics/TopicPage.jsx";
 
 import ProtectedRoute from "./ProtectedRoute.jsx";
+import ModeratorDashboard from "../../features/moderator/ModeratorDashboard.jsx";
 
 function AppRoutes() {
   return (
@@ -21,12 +22,17 @@ function AppRoutes() {
       <Route path="/signup" element={<SignupPage />} />
 
       {/* Student-only routes */}
-      <Route element={<ProtectedRoute allowedRoles={["STUDENT"]} />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/learning-hub" element={<LearningHubPage />} />
-        <Route path="/subjects/:subjectCode" element={<SubjectPage />} />
-        <Route path="/topics/:topicSlug" element={<TopicPage />} />
-      </Route>
+<Route element={<ProtectedRoute allowedRoles={["STUDENT"]} />}>
+  <Route path="/dashboard" element={<DashboardPage />} />
+  <Route path="/learning-hub" element={<LearningHubPage />} />
+  <Route path="/subjects/:subjectCode" element={<SubjectPage />} />
+  <Route path="/topics/:topicSlug" element={<TopicPage />} />
+</Route>
+
+{/* Moderator-only routes */}
+<Route element={<ProtectedRoute allowedRoles={["MODERATOR"]} />}>
+  <Route path="/moderator" element={<ModeratorDashboard />} />
+</Route>
     </Routes>
   );
 }
