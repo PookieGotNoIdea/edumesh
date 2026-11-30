@@ -1,4 +1,5 @@
 
+import { Link } from 'react-router-dom'
 import './DashboardPage.css'
 
 const stats = [
@@ -24,16 +25,36 @@ function DashboardPage() {
   return (
     <div className="dashboard">
       <aside className="sidebar">
-        <div className="brand"><span>✦</span> EduMesh</div>
+        <div className="brand">
+          <span>✦</span> EduMesh
+        </div>
 
         <p className="sidebar-label">MAIN MENU</p>
+
         <nav className="sidebar-nav">
-          <a className="nav-item active" href="#overview">▦ <span>Dashboard</span></a>
-          <a className="nav-item" href="/learning-hub">📚 <span>Learning Hub</span></a>
-          <a className="nav-item" href="#resources">📄 <span>My Resources</span></a>
-          <a className="nav-item" href="#quizzes">✎ <span>Quizzes</span></a>
-          <a className="nav-item" href="#progress">📈 <span>My Progress</span></a>
-          <a className="nav-item" href="#activity">🔔 <span>Notifications</span></a>
+          <Link className="nav-item active" to="/dashboard">
+            ▦ <span>Dashboard</span>
+          </Link>
+
+          <Link className="nav-item" to="/learning-hub">
+            📚 <span>Learning Hub</span>
+          </Link>
+
+          <Link className="nav-item" to="/resources">
+            📄 <span>My Resources</span>
+          </Link>
+
+          <Link className="nav-item" to="/quizzes">
+            ✎ <span>Quizzes</span>
+          </Link>
+
+          <Link className="nav-item" to="/progress">
+            📈 <span>My Progress</span>
+          </Link>
+
+          <Link className="nav-item" to="/notifications">
+            🔔 <span>Notifications</span>
+          </Link>
         </nav>
 
         <div className="sidebar-bottom">
@@ -42,39 +63,62 @@ function DashboardPage() {
             <strong>Keep learning!</strong>
             <p>Small steps lead to big achievements.</p>
           </div>
+
           <div className="profile-mini">
             <div className="avatar">S</div>
-            <div><strong>Shreyash</strong><small>Student account</small></div>
+            <div>
+              <strong>Shreyash</strong>
+              <small>Student account</small>
+            </div>
           </div>
         </div>
       </aside>
 
-      <main className="dashboard-main" id="overview">
+      <main className="dashboard-main">
         <header className="topbar">
           <div>
             <span className="breadcrumb">Workspace / Dashboard</span>
             <h2>Dashboard</h2>
           </div>
+
           <div className="topbar-right">
-            <button className="notification-button" aria-label="Notifications">♧</button>
+            <Link
+              to="/notifications"
+              className="notification-button"
+              aria-label="Notifications"
+            >
+              ♧
+            </Link>
             <div className="top-avatar">S</div>
           </div>
         </header>
 
         <section className="welcome-banner">
           <div>
-            <span className="eyebrow">MONDAY, YOUR LEARNING JOURNEY CONTINUES</span>
+            <span className="eyebrow">
+              MONDAY, YOUR LEARNING JOURNEY CONTINUES
+            </span>
+
             <h1>Good morning, Shreyash! 👋</h1>
-            <p>Ready to learn something new today? Let's make it count.</p>
-            <a href="/learning-hub" className="primary-button">Explore Learning Hub <span>→</span></a>
+
+            <p>
+              Ready to learn something new today? Let's make it count.
+            </p>
+
+            <Link to="/learning-hub" className="primary-button">
+              Explore Learning Hub <span>→</span>
+            </Link>
           </div>
+
           <div className="welcome-art">🎓</div>
         </section>
 
         <section className="stats-grid" aria-label="Learning statistics">
           {stats.map((stat) => (
             <article className="stat-card" key={stat.label}>
-              <div className={`stat-icon ${stat.color}`}>{stat.icon}</div>
+              <div className={`stat-icon ${stat.color}`}>
+                {stat.icon}
+              </div>
               <strong>{stat.value}</strong>
               <span>{stat.label}</span>
             </article>
@@ -82,52 +126,88 @@ function DashboardPage() {
         </section>
 
         <div className="content-grid">
-          <section className="panel subjects-panel" id="learning-hub">
+          <section className="panel subjects-panel">
             <div className="section-heading">
-              <div><h3>Continue learning</h3><p>Pick up where you left off</p></div>
-              <a href="/learning-hub">View all →</a>
+              <div>
+                <h3>Continue learning</h3>
+                <p>Pick up where you left off</p>
+              </div>
+
+              <Link to="/learning-hub">View all →</Link>
             </div>
 
-            <div className="subject-list" id="progress">
+            <div className="subject-list">
               {subjects.map((subject) => (
                 <article className="subject-card" key={subject.name}>
                   <div className="subject-top">
-                    <div className={`subject-icon ${subject.color}`}>📘</div>
+                    <div className={`subject-icon ${subject.color}`}>
+                      📘
+                    </div>
+
                     <div className="subject-info">
                       <strong>{subject.name}</strong>
                       <span>{subject.detail}</span>
                     </div>
-                    <strong className="percentage">{subject.progress}%</strong>
+
+                    <strong className="percentage">
+                      {subject.progress}%
+                    </strong>
                   </div>
+
                   <div className="progress-track">
-                    <div className={`progress-fill ${subject.color}`} style={{ width: `${subject.progress}%` }} />
+                    <div
+                      className={`progress-fill ${subject.color}`}
+                      style={{ width: `${subject.progress}%` }}
+                    />
                   </div>
                 </article>
               ))}
             </div>
           </section>
 
-          <section className="panel activity-panel" id="activity">
+          <section className="panel activity-panel">
             <div className="section-heading">
-              <div><h3>Recent activity</h3><p>Your latest achievements</p></div>
+              <div>
+                <h3>Recent activity</h3>
+                <p>Your latest achievements</p>
+              </div>
+
               <span className="activity-dot">●</span>
             </div>
+
             <div className="activity-list">
               {activities.map((activity) => (
                 <article className="activity-item" key={activity.title}>
-                  <div className="activity-icon">{activity.icon}</div>
-                  <div><strong>{activity.title}</strong><span>{activity.time}</span></div>
+                  <div className="activity-icon">
+                    {activity.icon}
+                  </div>
+
+                  <div>
+                    <strong>{activity.title}</strong>
+                    <span>{activity.time}</span>
+                  </div>
                 </article>
               ))}
             </div>
           </section>
         </div>
 
-        <section className="quick-actions" id="resources">
-          <div><h3>Ready for your next step?</h3><p>Explore resources, practise questions and grow your knowledge.</p></div>
-          <div className="quick-buttons" id="quizzes">
-            <a href="/learning-hub" className="secondary-button">📚 Browse subjects</a>
-            <a href="#progress" className="secondary-button">📊 View progress</a>
+        <section className="quick-actions">
+          <div>
+            <h3>Ready for your next step?</h3>
+            <p>
+              Explore resources, practise questions and grow your knowledge.
+            </p>
+          </div>
+
+          <div className="quick-buttons">
+            <Link to="/learning-hub" className="secondary-button">
+              📚 Browse subjects
+            </Link>
+
+            <Link to="/progress" className="secondary-button">
+              📊 View progress
+            </Link>
           </div>
         </section>
 

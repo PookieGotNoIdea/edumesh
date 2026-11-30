@@ -1,5 +1,5 @@
 
-import { useParams } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import './SubjectPage.css'
 
 const subjectData = {
@@ -55,19 +55,27 @@ function SubjectPage() {
   const subject = subjectData[subjectCode]
 
   if (!subject) {
-    return <main className="subject-page"><h1>Subject not found</h1></main>
+    return (
+      <main className="subject-page">
+        <h1>Subject not found</h1>
+        <Link to="/learning-hub" className="back-link">
+          ← Back to Learning Hub
+        </Link>
+      </main>
+    )
   }
 
   return (
     <main className="subject-page">
-      <a href="/learning-hub" className="back-link">
+      <Link to="/learning-hub" className="back-link">
         ← Back to Learning Hub
-      </a>
+      </Link>
 
       <header className="subject-banner">
         <span>SUBJECT OVERVIEW</span>
         <h1>{subject.name}</h1>
         <p>{subject.description}</p>
+
         <div className="subject-summary">
           <span>📚 {subject.topics.length} Topics</span>
           <span>🎓 Student Learning Space</span>
@@ -84,24 +92,40 @@ function SubjectPage() {
         </div>
 
         <div className="topic-list">
-          {subject.topics.map((topic, index) => (
-            <article className="topic-card" key={topic}>
-              <div className="topic-number">
-                {String(index + 1).padStart(2, '0')}
-              </div>
-              <div className="topic-info">
-                <h3>{topic}</h3>
-                <p>Learning material and shared resources</p>
-              </div>
-              <span className="topic-arrow">→</span>
-            </article>
-          ))}
+          {subject.topics.map((topic, index) => {
+            const topicSlug = topic
+              .toLowerCase()
+              .replaceAll(' ', '-')
+
+            return (
+              <Link
+                to={`/topics/${topicSlug}`}
+                className="topic-card"
+                key={topic}
+              >
+                <div className="topic-number">
+                  {String(index + 1).padStart(2, '0')}
+                </div>
+
+                <div className="topic-info">
+                  <h3>{topic}</h3>
+                  <p>Learning material and shared resources</p>
+                </div>
+
+                <span className="topic-arrow">→</span>
+              </Link>
+            )
+          })}
         </div>
       </section>
 
       <section className="subject-resources">
         <h2>Learning Resources 📄</h2>
-        <p>Notes, study materials and resources shared by students will appear here.</p>
+        <p>
+          Notes, study materials and resources shared by students
+          will appear here.
+        </p>
+
         <div className="resource-placeholder">
           <span>📂</span>
           <strong>Resources coming soon</strong>

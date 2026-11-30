@@ -1,36 +1,34 @@
-import { Route, Routes } from 'react-router-dom'
-import DashboardPage from '../../features/dashboard/DashboardPage.jsx'
-import LearningHubPage from '../../features/learning-hub/LearningHubPage.jsx'
-import SubjectPage from '../../features/subjects/SubjectPage.jsx'
 
-function LoginPage() {
-  return (
-    <main id="login-page">
-      <h1>Login</h1>
-      <p>EduMesh student login page.</p>
-    </main>
-  )
-}
+import { Route, Routes } from "react-router-dom";
 
-function SignupPage() {
-  return (
-    <main id="signup-page">
-      <h1>Create an Account</h1>
-      <p>Join the EduMesh learning community.</p>
-    </main>
-  )
-}
+import WelcomePage from "../../features/auth/WelcomePage.jsx";
+import LoginPage from "../../features/auth/LoginPage.jsx";
+import SignupPage from "../../features/auth/SignupPage.jsx";
+
+import DashboardPage from "../../features/dashboard/DashboardPage.jsx";
+import LearningHubPage from "../../features/learning-hub/LearningHubPage.jsx";
+import SubjectPage from "../../features/subjects/SubjectPage.jsx";
+import TopicPage from "../../features/topics/TopicPage.jsx";
+
+import ProtectedRoute from "./ProtectedRoute.jsx";
 
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<DashboardPage />} />
+      {/* Public routes */}
+      <Route path="/" element={<WelcomePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
-      <Route path="/learning-hub" element={<LearningHubPage />} />
-      <Route path="/subjects/:subjectCode" element={<SubjectPage />} />
+
+      {/* Student-only routes */}
+      <Route element={<ProtectedRoute allowedRoles={["STUDENT"]} />}>
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/learning-hub" element={<LearningHubPage />} />
+        <Route path="/subjects/:subjectCode" element={<SubjectPage />} />
+        <Route path="/topics/:topicSlug" element={<TopicPage />} />
+      </Route>
     </Routes>
-  )
+  );
 }
 
-export default AppRoutes
+export default AppRoutes;

@@ -1,4 +1,5 @@
 
+import { Link } from 'react-router-dom'
 import './LearningHubPage.css'
 
 const subjects = [
@@ -41,10 +42,15 @@ function LearningHubPage() {
     <main className="learning-page">
       <header className="learning-header">
         <div>
-          <span className="learning-breadcrumb">Workspace / Learning Hub</span>
+          <span className="learning-breadcrumb">
+            Workspace / Learning Hub
+          </span>
           <h1>Learning Hub 📚</h1>
-          <p>Explore subjects, learn together and grow your knowledge.</p>
+          <p>
+            Explore subjects, learn together and grow your knowledge.
+          </p>
         </div>
+
         <div className="learning-header-icon">🎓</div>
       </header>
 
@@ -53,7 +59,11 @@ function LearningHubPage() {
           <h2>What do you want to learn today?</h2>
           <p>Discover subjects and explore learning materials.</p>
         </div>
-        <input type="search" placeholder="🔍 Search subjects..." />
+
+        <input
+          type="search"
+          placeholder="🔍 Search subjects..."
+        />
       </section>
 
       <section className="learning-subjects">
@@ -62,23 +72,35 @@ function LearningHubPage() {
             <h2>Explore subjects</h2>
             <p>Choose a subject to get started.</p>
           </div>
+
           <span>{subjects.length} subjects available</span>
         </div>
 
         <div className="subject-grid">
           {subjects.map((subject) => (
-            <article className="learning-subject-card" key={subject.code}>
+            <article
+              className="learning-subject-card"
+              key={subject.code}
+            >
               <div className={`learning-subject-icon ${subject.color}`}>
                 {subject.icon}
               </div>
+
               <span className="subject-code">{subject.code}</span>
+
               <h3>{subject.name}</h3>
+
               <p>{subject.description}</p>
+
               <div className="subject-card-bottom">
                 <span>📖 {subject.topics} topics</span>
-                <a href={`/subjects/${subject.code}`} className="explore-link">
-  Explore →
-</a>
+
+                <Link
+                  to={`/subjects/${subject.code}`}
+                  className="explore-link"
+                >
+                  Explore →
+                </Link>
               </div>
             </article>
           ))}
