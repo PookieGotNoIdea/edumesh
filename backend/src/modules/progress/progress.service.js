@@ -1,4 +1,6 @@
 import prisma from "../../config/database.js";
+import { ACTIVITY_TYPES } from "../activities/activity.constants.js";
+import { createActivityInTransaction } from "../activities/activity.service.js";
 
 function createError(message, statusCode) {
   const error = new Error(message);
@@ -114,68 +116,141 @@ export async function getLearningProgress(userId) {
 }
 
 export async function updateTopicProgress(userId, topicId, status) {
-  const topic = await prisma.topic.findFirst({
-    where: {
-      id: topicId,
-      isActive: true,
-      subject: { isActive: true },
-    },
-    select: { id: true },
-  });
+  return prisma.$transaction(async (tx) => {
+    const topic = await tx.topic.findFirst({
+      where: {
+        id: topicId,
+        isActive: true,
+        subject: { isActive: true },
+      },
+      select: { id: true },
+    });
 
-  if (!topic) {
-    throw createError("Active topic not found", 404);
-  }
+    if (!topic) {
+      throw createError("Active topic not found", 404);
+    }
 
-  return prisma.topicProgress.upsert({
-    where: {
-      userId_topicId: {
+    const existingProgress = await tx.topicProgress.findUnique({
+      where: {
+        userId_topicId: {
+          userId,
+          topicId,
+        },
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    const progress = await tx.topicProgress.upsert({
+      where: {
+        userId_topicId: {
+          userId,
+          topicId,
+        },
+      },
+      create: {
         userId,
         topicId,
+        status,
       },
-    },
-    create: {
-      userId,
-      topicId,
-      status,
-    },
-    update: {
-      status,
-    },
-    select: {
-      id: true,
-      userId: true,
-      topicId: true,
-      status: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+      update: {
+        status,
+      },
+      select: {
+        id: true,
+        userId: true,
+        topicId: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    let activityType = null;
+    let message = null;
+
+    if (
+      status === "IN_PROGRESS" &&
+      existingProgress?.status !== "IN_PROGRESS"
+    ) {
+      activityType = ACTIVITY_TYPES.TOPIC_PROGRESS_STARTED;
+      message = "You started working on a topic";
+    } else if (
+      status === "COMPLETED" &&
+      existingProgress?.status !== "COMPLETED"
+    ) {
+      activityType = ACTIVITY_TYPES.TOPIC_COMPLETED;
+      message = "You completed a topic";
+    }
+
+    if (activityType) {
+      await createActivityInTransaction(tx, {
+        actorId: userId,
+        type: activityType,
+        message,
+        metadata: {
+          topicId,
+          progressId: progress.id,
+          status,
+        },
+      });
+    }
+
+    return progress;
   });
 }
 
 export async function resetTopicProgress(userId, topicId) {
-  const topic = await prisma.topic.findFirst({
-    where: {
-      id: topicId,
-      isActive: true,
-      subject: { isActive: true },
-    },
-    select: { id: true },
-  });
+  return prisma.$transaction(async (tx) => {
+    const topic = await tx.topic.findFirst({
+      where: {
+        id: topicId,
+        isActive: true,
+        subject: { isActive: true },
+      },
+      select: { id: true },
+    });
 
-  if (!topic) {
-    throw createError("Active topic not found", 404);
-  }
+    if (!topic) {
+      throw createError("Active topic not found", 404);
+    }
 
-  await prisma.topicProgress.deleteMany({
-    where: {
-      userId,
+    const existingProgress = await tx.topicProgress.findUnique({
+      where: {
+        userId_topicId: {
+          userId,
+          topicId,
+        },
+      },
+      select: {
+        status: true,
+      },
+    });
+
+    const result = await tx.topicProgress.deleteMany({
+      where: {
+        userId,
+        topicId,
+      },
+    });
+
+    if (result.count > 0) {
+      await createActivityInTransaction(tx, {
+        actorId: userId,
+        type: ACTIVITY_TYPES.TOPIC_PROGRESS_RESET,
+        message: "You reset your topic progress",
+        metadata: {
+          topicId,
+          previousStatus: existingProgress?.status,
+        },
+      });
+    }
+
+    return {
       topicId,
-    },
+      status: "NOT_STARTED",
+    };
   });
-
-  return {
-    topicId,
-    status: "NOT_STARTED",
-  };
 }

@@ -1,4 +1,6 @@
 import prisma from "../../config/database.js";
+import { ACTIVITY_TYPES } from "../activities/activity.constants.js";
+import { createActivityInTransaction } from "../activities/activity.service.js";
 
 function createError(message, statusCode) {
   const error = new Error(message);
@@ -35,14 +37,29 @@ export async function createReview(userId, resourceId, data) {
     throw createError("You cannot review your own resource", 403);
   }
 
-  return prisma.review.create({
-    data: {
-      rating: data.rating,
-      comment: data.comment ?? null,
-      userId,
-      resourceId,
-    },
-    include: reviewInclude,
+  return prisma.$transaction(async (tx) => {
+    const review = await tx.review.create({
+      data: {
+        rating: data.rating,
+        comment: data.comment ?? null,
+        userId,
+        resourceId,
+      },
+      include: reviewInclude,
+    });
+
+    await createActivityInTransaction(tx, {
+      actorId: userId,
+      type: ACTIVITY_TYPES.REVIEW_SUBMITTED,
+      message: "You submitted a review",
+      metadata: {
+        reviewId: review.id,
+        resourceId,
+        rating: review.rating,
+      },
+    });
+
+    return review;
   });
 }
 
@@ -122,36 +139,47 @@ export async function getMyReviews(userId) {
 }
 
 export async function updateReview(reviewId, userId, data) {
-  const existingReview = await prisma.review.findUnique({
-    where: { id: reviewId },
-    select: {
-      id: true,
-      userId: true,
-    },
-  });
+  return prisma.$transaction(async (tx) => {
+    const existingReview = await tx.review.findUnique({
+      where: { id: reviewId },
+      select: {
+        id: true,
+        userId: true,
+      },
+    });
 
-  if (!existingReview) {
-    throw createError("Review not found", 404);
-  }
+    if (!existingReview) {
+      throw createError("Review not found", 404);
+    }
 
-  if (existingReview.userId !== userId) {
-    throw createError("You can only edit your own reviews", 403);
-  }
+    if (existingReview.userId !== userId) {
+      throw createError("You can only edit your own reviews", 403);
+    }
 
-  await prisma.review.update({
-    where: { id: reviewId },
-    data: {
-      ...data,
-      status: "PENDING",
-      moderatedById: null,
-      moderationNote: null,
-      moderatedAt: null,
-    },
-  });
+    const review = await tx.review.update({
+      where: { id: reviewId },
+      data: {
+        ...data,
+        status: "PENDING",
+        moderatedById: null,
+        moderationNote: null,
+        moderatedAt: null,
+      },
+      include: reviewInclude,
+    });
 
-  return prisma.review.findUnique({
-    where: { id: reviewId },
-    include: reviewInclude,
+    await createActivityInTransaction(tx, {
+      actorId: userId,
+      type: ACTIVITY_TYPES.REVIEW_UPDATED,
+      message: "You updated your review",
+      metadata: {
+        reviewId: review.id,
+        resourceId: review.resourceId,
+        rating: review.rating,
+      },
+    });
+
+    return review;
   });
 }
 
@@ -172,60 +200,84 @@ export async function getPendingReviews() {
 }
 
 export async function moderateReview(reviewId, moderatorId, data) {
-  const existingReview = await prisma.review.findUnique({
-    where: { id: reviewId },
-    select: {
-      id: true,
-      userId: true,
-      status: true,
-    },
-  });
+  return prisma.$transaction(async (tx) => {
+    const existingReview = await tx.review.findUnique({
+      where: { id: reviewId },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+      },
+    });
 
-  if (!existingReview) {
-    throw createError("Review not found", 404);
-  }
+    if (!existingReview) {
+      throw createError("Review not found", 404);
+    }
 
-  if (existingReview.userId === moderatorId) {
-    throw createError("You cannot moderate your own review", 403);
-  }
+    if (existingReview.userId === moderatorId) {
+      throw createError("You cannot moderate your own review", 403);
+    }
 
-  if (existingReview.status !== "PENDING") {
-    throw createError("Review has already been moderated", 409);
-  }
+    if (existingReview.status !== "PENDING") {
+      throw createError("Review has already been moderated", 409);
+    }
 
-  const result = await prisma.review.updateMany({
-    where: {
-      id: reviewId,
-      status: "PENDING",
-    },
-    data: {
-      status: data.status,
-      moderationNote: data.moderationNote ?? null,
-      moderatedById: moderatorId,
-      moderatedAt: new Date(),
-    },
-  });
+    const result = await tx.review.updateMany({
+      where: {
+        id: reviewId,
+        status: "PENDING",
+      },
+      data: {
+        status: data.status,
+        moderationNote: data.moderationNote ?? null,
+        moderatedById: moderatorId,
+        moderatedAt: new Date(),
+      },
+    });
 
-  if (result.count === 0) {
-    throw createError("Review has already been moderated", 409);
-  }
+    if (result.count === 0) {
+      throw createError("Review has already been moderated", 409);
+    }
 
-  return prisma.review.findUnique({
-    where: { id: reviewId },
-    include: {
-      ...reviewInclude,
-      resource: {
-        select: {
-          id: true,
-          title: true,
+    const review = await tx.review.findUnique({
+      where: { id: reviewId },
+      include: {
+        ...reviewInclude,
+        resource: {
+          select: {
+            id: true,
+            title: true,
+          },
+        },
+        moderatedBy: {
+          select: {
+            id: true,
+            name: true,
+          },
         },
       },
-      moderatedBy: {
-        select: {
-          id: true,
-          name: true,
-        },
+    });
+
+    const activityType =
+      data.status === "APPROVED"
+        ? ACTIVITY_TYPES.REVIEW_APPROVED
+        : ACTIVITY_TYPES.REVIEW_REJECTED;
+
+    await createActivityInTransaction(tx, {
+      actorId: moderatorId,
+      type: activityType,
+      message:
+        data.status === "APPROVED"
+          ? "You approved a review"
+          : "You rejected a review",
+      metadata: {
+        reviewId: review.id,
+        resourceId: review.resourceId,
+        submittedById: review.userId,
+        status: review.status,
       },
-    },
+    });
+
+    return review;
   });
 }

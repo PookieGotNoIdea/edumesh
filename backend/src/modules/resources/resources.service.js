@@ -1,4 +1,7 @@
 import prisma from "../../config/database.js";
+import { ACTIVITY_TYPES } from "../activities/activity.constants.js";
+import { createActivityInTransaction } from "../activities/activity.service.js";
+
 
 const resourceInclude = {
   submittedBy: {
@@ -58,17 +61,33 @@ export async function createResource(userId, data) {
     );
   }
 
-  return prisma.resource.create({
-    data: {
-      title: data.title,
-      description: data.description,
-      url: data.url,
-      type: data.type,
-      subjectId: data.subjectId,
-      topicId: data.topicId,
-      submittedById: userId,
-    },
-    include: resourceInclude,
+  return prisma.$transaction(async (tx) => {
+    const resource = await tx.resource.create({
+      data: {
+        title: data.title,
+        description: data.description,
+        url: data.url,
+        type: data.type,
+        subjectId: data.subjectId,
+        topicId: data.topicId,
+        submittedById: userId,
+      },
+      include: resourceInclude,
+    });
+
+    await createActivityInTransaction(tx, {
+      actorId: userId,
+      type: ACTIVITY_TYPES.RESOURCE_SUBMITTED,
+      message: "You submitted a learning resource",
+      metadata: {
+        resourceId: resource.id,
+        resourceTitle: resource.title,
+        subjectId: resource.subjectId,
+        topicId: resource.topicId,
+      },
+    });
+
+    return resource;
   });
 }
 
@@ -139,44 +158,67 @@ export async function getPendingResources() {
     orderBy: { createdAt: "asc" },
   });
 }
-
 export async function reviewResource(id, moderatorId, data) {
-  const result = await prisma.resource.updateMany({
-    where: {
-      id,
-      status: "PENDING",
-    },
-    data: {
-      status: data.status,
-      reviewNote: data.reviewNote ?? null,
-      reviewedById: moderatorId,
-      reviewedAt: new Date(),
-    },
-  });
-
-  if (result.count === 0) {
-    const existingResource = await prisma.resource.findUnique({
-      where: { id },
-      select: { id: true },
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.resource.updateMany({
+      where: {
+        id,
+        status: "PENDING",
+      },
+      data: {
+        status: data.status,
+        reviewNote: data.reviewNote ?? null,
+        reviewedById: moderatorId,
+        reviewedAt: new Date(),
+      },
     });
 
-    if (!existingResource) {
-      throw createError("Resource not found", 404);
+    if (result.count === 0) {
+      const existingResource = await tx.resource.findUnique({
+        where: { id },
+        select: { id: true },
+      });
+
+      if (!existingResource) {
+        throw createError("Resource not found", 404);
+      }
+
+      throw createError("Resource has already been reviewed", 409);
     }
 
-    throw createError("Resource has already been reviewed", 409);
-  }
-
-  return prisma.resource.findUnique({
-    where: { id },
-    include: {
-      ...resourceInclude,
-      reviewedBy: {
-        select: {
-          id: true,
-          name: true,
+    const resource = await tx.resource.findUnique({
+      where: { id },
+      include: {
+        ...resourceInclude,
+        reviewedBy: {
+          select: {
+            id: true,
+            name: true,
+          },
         },
       },
-    },
+    });
+
+    const activityType =
+      data.status === "APPROVED"
+        ? ACTIVITY_TYPES.RESOURCE_APPROVED
+        : ACTIVITY_TYPES.RESOURCE_REJECTED;
+
+    await createActivityInTransaction(tx, {
+      actorId: moderatorId,
+      type: activityType,
+      message:
+        data.status === "APPROVED"
+          ? "You approved a learning resource"
+          : "You rejected a learning resource",
+      metadata: {
+        resourceId: resource.id,
+        resourceTitle: resource.title,
+        submittedById: resource.submittedById,
+        status: resource.status,
+      },
+    });
+
+    return resource;
   });
 }

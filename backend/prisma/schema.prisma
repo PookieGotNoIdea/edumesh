@@ -47,6 +47,25 @@ enum TopicProgressStatus {
   @@map("topic_progress_status")
 }
 
+enum ActivityType {
+  USER_REGISTERED
+
+  RESOURCE_SUBMITTED
+  RESOURCE_APPROVED
+  RESOURCE_REJECTED
+
+  REVIEW_SUBMITTED
+  REVIEW_APPROVED
+  REVIEW_REJECTED
+  REVIEW_UPDATED
+
+  TOPIC_PROGRESS_STARTED
+  TOPIC_COMPLETED
+  TOPIC_PROGRESS_RESET
+
+  @@map("activity_type")
+}
+
 model User {
   id                 String     @id @default(cuid())
   name               String     @db.VarChar(100)
@@ -59,6 +78,7 @@ model User {
   reviewedResources  Resource[] @relation("ResourceReviewer")
   reviews            Review[]   @relation("ReviewAuthor")
   moderatedReviews   Review[]   @relation("ReviewModerator")
+  activities         Activity[] @relation("ActivityActor")
 
   topicProgress TopicProgress[]
 
@@ -179,4 +199,20 @@ model TopicProgress {
   @@index([userId, status])
   @@index([topicId])
   @@map("topic_progress")
+}
+
+model Activity {
+  id        String       @id @default(cuid())
+  actorId   String?      @map("actor_id")
+  type      ActivityType
+  message   String       @db.VarChar(255)
+  metadata  Json?
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  actor User? @relation("ActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([type, createdAt])
+  @@index([createdAt])
+  @@map("activities")
 }
