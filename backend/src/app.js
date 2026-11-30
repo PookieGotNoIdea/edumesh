@@ -11,6 +11,7 @@ import authRoutes from "./modules/auth/auth.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
 import subjectsRoutes from "./modules/subjects/subjects.routes.js";
 import topicsRoutes from "./modules/topics/topics.routes.js";
+import resourcesRoutes from "./modules/resources/resources.routes.js";
 
 
 
@@ -34,6 +35,10 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", usersRoutes);
 app.use("/api/subjects", subjectsRoutes);
 app.use("/api", topicsRoutes);
+app.use("/api/resources", resourcesRoutes);
+
+
+
 
 // 404 handler — must come AFTER all routes
 app.use((req, res) => {

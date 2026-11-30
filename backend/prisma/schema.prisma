@@ -14,14 +14,34 @@ enum Role {
   @@map("user_role")
 }
 
+enum ResourceType {
+  DOCUMENT
+  VIDEO
+  ARTICLE
+  WEBSITE
+  OTHER
+
+  @@map("resource_type")
+}
+
+enum ResourceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("resource_status")
+}
+
 model User {
-  id           String   @id @default(cuid())
-  name         String   @db.VarChar(100)
-  email        String   @unique @db.VarChar(255)
-  passwordHash String   @map("password_hash") @db.VarChar(255)
-  role         Role     @default(STUDENT)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id                 String     @id @default(cuid())
+  name               String     @db.VarChar(100)
+  email              String     @unique @db.VarChar(255)
+  passwordHash       String     @map("password_hash") @db.VarChar(255)
+  role               Role       @default(STUDENT)
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+  submittedResources Resource[] @relation("ResourceSubmitter")
+  reviewedResources  Resource[] @relation("ResourceReviewer")
 
   @@map("users")
 }
@@ -35,7 +55,8 @@ model Subject {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  topics Topic[]
+  topics    Topic[]
+  resources Resource[]
 
   @@map("subjects")
 }
@@ -51,11 +72,44 @@ model Topic {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
+  resources Resource[]
+
   // Relationship with Subject
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([subjectId, name])
   @@unique([subjectId, slug])
+  @@unique([subjectId, id])
   @@index([subjectId, sortOrder])
   @@map("topics")
+}
+
+model Resource {
+  id          String         @id @default(cuid())
+  title       String         @db.VarChar(200)
+  description String?        @db.Text
+  url         String         @db.VarChar(2048)
+  type        ResourceType
+  status      ResourceStatus @default(PENDING)
+
+  submittedById String @map("submitted_by_id")
+  subjectId     String @map("subject_id")
+  topicId       String @map("topic_id")
+
+  reviewedById String?   @map("reviewed_by_id")
+  reviewNote   String?   @map("review_note") @db.Text
+  reviewedAt   DateTime? @map("reviewed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  submittedBy User    @relation("ResourceSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewedBy  User?   @relation("ResourceReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  subject     Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topic       Topic   @relation(fields: [subjectId, topicId], references: [subjectId, id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([subjectId, topicId])
+  @@index([submittedById])
+  @@map("resources")
 }
