@@ -1,5 +1,5 @@
-
 import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext.jsx'
 import './DashboardPage.css'
 
 const stats = [
@@ -22,6 +22,7 @@ const activities = [
 ]
 
 function DashboardPage() {
+  const { user, logout } = useAuth()
   return (
     <div className="dashboard">
       <aside className="sidebar">
@@ -57,6 +58,7 @@ function DashboardPage() {
           </Link>
         </nav>
 
+
         <div className="sidebar-bottom">
           <div className="help-card">
             <span>💡</span>
@@ -65,14 +67,22 @@ function DashboardPage() {
           </div>
 
           <div className="profile-mini">
-            <div className="avatar">S</div>
+            <div className="avatar">
+              {user?.name?.charAt(0).toUpperCase()}
+            </div>
+
             <div>
-              <strong>Shreyash</strong>
-              <small>Student account</small>
+              <strong>{user?.name}</strong>
+              <small>
+                {user?.role === "STUDENT"
+                  ? "Student account"
+                  : "Moderator account"}
+              </small>
             </div>
           </div>
         </div>
       </aside>
+
 
       <main className="dashboard-main">
         <header className="topbar">
@@ -81,16 +91,31 @@ function DashboardPage() {
             <h2>Dashboard</h2>
           </div>
 
-          <div className="topbar-right">
-            <Link
-              to="/notifications"
-              className="notification-button"
-              aria-label="Notifications"
-            >
-              ♧
-            </Link>
-            <div className="top-avatar">S</div>
-          </div>
+          
+<div className="topbar-right">
+  <Link
+    to="/notifications"
+    className="notification-button"
+    aria-label="Notifications"
+  >
+    ♧
+  </Link>
+
+  <div className="top-avatar">
+    {user?.name?.charAt(0).toUpperCase()}
+  </div>
+
+  <button
+    type="button"
+    onClick={async () => {
+      await logout();
+    }}
+    className="logout-button"
+  >
+    Logout
+  </button>
+</div>
+
         </header>
 
         <section className="welcome-banner">
@@ -99,7 +124,7 @@ function DashboardPage() {
               MONDAY, YOUR LEARNING JOURNEY CONTINUES
             </span>
 
-            <h1>Good morning, Shreyash! 👋</h1>
+            <h1>Welcome back, {user?.name?.split(" ")[0]}! 👋</h1>
 
             <p>
               Ready to learn something new today? Let's make it count.
